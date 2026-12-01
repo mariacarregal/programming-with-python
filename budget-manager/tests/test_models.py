@@ -40,3 +40,18 @@ def test_rejects_unknown_category():
     assert raised
     assert "crypto" in message
     assert "category must be one of" in message
+
+
+def test_rejects_invalid_date():
+    """Boundary: date must be a real calendar date, not just any text."""
+    for bad_date in ("2026-13-40", "not-a-date", "2026/09/04"):
+        raised = False
+        message = ""
+        try:
+            Transaction(id="T004", date=bad_date, kind="expense", category="food", amount=10)
+        except ValueError as exc:
+            raised = True
+            message = str(exc)
+
+        assert raised, f"date={bad_date} should have been rejected"
+        assert message == f"date must be a real calendar date (YYYY-MM-DD), got {bad_date}"

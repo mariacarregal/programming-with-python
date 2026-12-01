@@ -17,8 +17,10 @@ def test_save_and_load_roundtrip(tmp_path):
     assert [t.to_dict() for t in loaded] == [t.to_dict() for t in original]
 
 
-def test_load_skips_invalid_and_duplicate_rows(tmp_path):
-    """Boundary: invalid and duplicate rows are skipped and reported, not crashed on."""
+def test_load_skips_invalid_rows_but_keeps_duplicate_ids(tmp_path):
+    """Boundary: invalid rows are skipped and reported here; duplicate ids are
+    NOT this module's job -- it returns both rows, and Budget.add is what
+    rejects a duplicate when it's actually added."""
     path = tmp_path / "transactions.csv"
     path.write_text(
         "id,date,kind,category,amount,currency\n"
@@ -30,5 +32,5 @@ def test_load_skips_invalid_and_duplicate_rows(tmp_path):
 
     loaded, errors = load_transactions(path)
 
-    assert [t.id for t in loaded] == ["T001"]
-    assert len(errors) == 2
+    assert [t.id for t in loaded] == ["T001", "T001"]
+    assert len(errors) == 1

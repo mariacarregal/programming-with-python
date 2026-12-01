@@ -12,4 +12,10 @@ comes back. The effect is that the business rule for "what is a valid
 amount" is written exactly once, inside `Transaction`, and both `storage.py`
 and `cli.py` reuse the same `build_transaction` function instead of each
 re-implementing their own checks -- so the CLI and the file loader can never
-silently disagree about what counts as a valid transaction.
+silently disagree about what counts as a valid transaction. The same
+one-rule-one-place idea applies to uniqueness: id duplicates are rejected
+exactly once, in `Budget.add`, so a duplicate can't slip in whether it came
+from the CLI or from a file that is loaded into a budget that already has
+data. Income/expense/balance are kept as one total per currency rather than
+a single number, since adding EUR and USD amounts together would silently
+produce a meaningless figure.

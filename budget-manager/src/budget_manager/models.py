@@ -1,5 +1,7 @@
 """Transaction schema / domain model."""
 
+from datetime import date as date_type
+
 
 class Transaction:
     """A single income or expense record.
@@ -12,6 +14,10 @@ class Transaction:
     ALLOWED_CATEGORIES = {"food", "transport", "rent", "salary", "leisure", "other"}
 
     def __init__(self, id, date, kind, category, amount, currency="EUR"):
+        try:
+            date_type.fromisoformat(date)
+        except (TypeError, ValueError):
+            raise ValueError(f"date must be a real calendar date (YYYY-MM-DD), got {date}")
         if kind not in self.ALLOWED_KINDS:
             raise ValueError(f"kind must be one of {sorted(self.ALLOWED_KINDS)}, got {kind}")
         if category not in self.ALLOWED_CATEGORIES:

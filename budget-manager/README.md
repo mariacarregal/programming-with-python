@@ -18,10 +18,13 @@ From the `budget-manager/` folder:
 
 ```bash
 cd src
-python -m budget_manager.cli
 ```
 
-This opens an interactive menu:
+**Interactive menu** -- no arguments:
+
+```bash
+python -m budget_manager.cli
+```
 
 ```
 1. Add transaction
@@ -32,9 +35,25 @@ This opens an interactive menu:
 6. Quit
 ```
 
+**Direct subcommands** -- for scripting, one operation per call. `--file`
+is optional on every subcommand (defaults to `data/sample_transactions.csv`):
+
+```bash
+python -m budget_manager.cli --file ../data/sample_transactions.csv add \
+    --id T100 --date 2026-02-10 --kind expense --category food --amount 12.40
+
+python -m budget_manager.cli --file ../data/sample_transactions.csv list
+
+python -m budget_manager.cli --file ../data/sample_transactions.csv report
+```
+
+`add` loads the file first, adds the transaction (rejecting it if the id
+already exists or any field is invalid), and saves the result back to the
+same file -- `list` and `report` only read it.
+
 ## Example
 
-Loading the bundled sample data and asking for a report:
+Listing and reporting on the bundled sample data (menu mode):
 
 ```
 Choose an option: 5
@@ -42,20 +61,22 @@ path [data/sample_transactions.csv]:
 Loaded 6 transactions from data/sample_transactions.csv
   Skipped -> Row 8: amount must be a positive number, got -9.99
   Skipped -> Row 9: category must be one of ['food', 'leisure', 'other', 'rent', 'salary', 'transport'], got crypto
-  Skipped -> Row 10: duplicate id 'T002', skipped.
+  Skipped -> id 'T002': id 'T002' already exists in this budget
 
 Choose an option: 3
 Transactions: 6
-Income:       2300.00
-Expense:      715.80
-Balance:      1584.20
+-- EUR --
+Income:  2300.00
+Expense: 715.80
+Balance: 1584.20
 ```
 
 `data/sample_transactions.csv` deliberately contains 3 broken rows (negative
 amount, unknown category, duplicate id) to show that bad rows are reported
 and skipped instead of crashing the load or silently corrupting totals.
+Income/expense/balance are reported per currency, never added together.
 
-Adding a transaction by hand:
+Adding a transaction by hand (menu mode):
 
 ```
 Choose an option: 1
@@ -76,20 +97,16 @@ From the `budget-manager/` folder:
 python -m pytest
 ```
 
-8 tests: one normal case plus at least two boundary cases for each of
-`models.py`, `validation.py`, and `storage.py` (positive construction,
-rejected negative/unknown-category input, dirty-input cleanup, missing
-fields, non-numeric amounts, and a save/load round-trip with invalid and
-duplicate rows).
+12 tests: one normal case plus at least two boundary cases for each of
+`models.py`, `services.py`, `validation.py`, and `storage.py` -- positive
+construction, rejected negative amount / unknown category / invalid date,
+per-currency totals, duplicate-id rejection, dirty-input cleanup, missing
+fields, non-numeric amounts, and a save/load round-trip.
 
 ## Known limitations
 
-- Single in-memory budget per CLI session: no multi-user support, no undo
-  (see the stretch challenge in the practice brief).
-- `save` overwrites the whole file directly; there is no atomic
-  temp-file-then-replace write, so a crash mid-save could leave a corrupted
-  CSV. Out of scope for Release 1.
-- The CLI is menu-driven only; there are no non-interactive command-line
-  flags for scripting.
-- `date` is stored as a plain string with no calendar validation beyond
-  being required (e.g. `2026-13-40` would be accepted).
+- Single in-memory budget per CLI session: no undo (see the stretch
+  challenge in the practice brief) and no concurrent access from two
+  processes at once.
+- The interactive menu and the subcommands both load the whole file into
+  memory; there's no streaming for very large files.
