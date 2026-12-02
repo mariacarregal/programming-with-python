@@ -10,7 +10,7 @@ can act on if it can't.
 
 from .models import Transaction
 
-REQUIRED_FIELDS = ["id", "date", "kind", "category", "amount"]
+REQUIRED_FIELDS = ["id", "date", "kind", "category", "amount", "currency"]
 
 
 def clean_row(row, row_number=None):
@@ -23,7 +23,8 @@ def clean_row(row, row_number=None):
     location = f"Row {row_number}" if row_number is not None else "Input"
 
     for field in REQUIRED_FIELDS:
-        if field not in row or str(row[field]).strip() == "":
+        # csv.DictReader yields None for a short row missing this column.
+        if row.get(field) is None or str(row[field]).strip() == "":
             raise ValueError(f"{location}: missing required field '{field}'.")
 
     cleaned = {
@@ -31,7 +32,7 @@ def clean_row(row, row_number=None):
         "date": str(row["date"]).strip(),
         "kind": str(row["kind"]).strip().lower(),
         "category": str(row["category"]).strip().lower(),
-        "currency": str(row.get("currency") or "EUR").strip().upper(),
+        "currency": str(row["currency"]).strip().upper(),
     }
 
     try:
@@ -46,7 +47,7 @@ def build_transaction(row, row_number=None):
     """Clean a raw row and construct a Transaction from it.
 
     Any ValueError raised by the Transaction constructor (unknown kind,
-    unknown category, non-positive amount) is caught here and re-raised
+    unknown category, non-positive or non-finite amount) is caught here and re-raised
     with the row location added, so callers always get a message that
     points to the exact row.
     """

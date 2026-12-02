@@ -3,7 +3,7 @@ from budget_manager.models import Transaction
 
 def test_create_valid_transaction():
     """Normal case: a well-formed transaction is accepted and stores the right values."""
-    t = Transaction(id="T001", date="2026-01-15", kind="expense", category="food", amount=18.5)
+    t = Transaction(id="T001", date="2026-01-15", kind="expense", category="food", amount=18.5, currency="EUR")
 
     assert t.id == "T001"
     assert t.kind == "expense"
@@ -18,13 +18,13 @@ def test_rejects_non_positive_amount():
         raised = False
         message = ""
         try:
-            Transaction(id="T002", date="2026-01-15", kind="expense", category="food", amount=bad_amount)
+            Transaction(id="T002", date="2026-01-15", kind="expense", category="food", amount=bad_amount, currency="EUR")
         except ValueError as exc:
             raised = True
             message = str(exc)
 
         assert raised, f"amount={bad_amount} should have been rejected"
-        assert message == f"amount must be a positive number, got {bad_amount}"
+        assert message == f"amount must be a positive, finite number, got {bad_amount}"
 
 
 def test_rejects_unknown_category():
@@ -32,7 +32,7 @@ def test_rejects_unknown_category():
     raised = False
     message = ""
     try:
-        Transaction(id="T003", date="2026-01-15", kind="expense", category="crypto", amount=10)
+        Transaction(id="T003", date="2026-01-15", kind="expense", category="crypto", amount=10, currency="EUR")
     except ValueError as exc:
         raised = True
         message = str(exc)
@@ -48,10 +48,37 @@ def test_rejects_invalid_date():
         raised = False
         message = ""
         try:
-            Transaction(id="T004", date=bad_date, kind="expense", category="food", amount=10)
+            Transaction(id="T004", date=bad_date, kind="expense", category="food", amount=10, currency="EUR")
         except ValueError as exc:
             raised = True
             message = str(exc)
 
         assert raised, f"date={bad_date} should have been rejected"
         assert message == f"date must be a real calendar date (YYYY-MM-DD), got {bad_date}"
+
+
+def test_rejects_non_finite_amount():
+    """Boundary: nan and inf are rejected, even though they are not <= 0."""
+    for bad_amount in (float("nan"), float("inf"), float("-inf")):
+        raised = False
+        message = ""
+        try:
+            Transaction(id="T005", date="2026-01-15", kind="expense", category="food", amount=bad_amount, currency="EUR")
+        except ValueError as exc:
+            raised = True
+            message = str(exc)
+
+        assert raised, f"amount={bad_amount} should have been rejected"
+        assert message == f"amount must be a positive, finite number, got {bad_amount}"
+
+
+def test_currency_is_required():
+    """Boundary: currency has no default -- omitting it is an error, not EUR."""
+    raised = False
+    try:
+        Transaction(id="T006", date="2026-01-15", kind="expense", category="food", amount=10)
+    except TypeError:
+        raised = True
+
+    assert raised, "omitting currency should be rejected, not silently set to EUR"
+

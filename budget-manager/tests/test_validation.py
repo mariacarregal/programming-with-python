@@ -39,7 +39,7 @@ def test_build_transaction_reports_missing_field_with_row_number():
 
 def test_build_transaction_reports_non_numeric_amount():
     """Boundary: a non-numeric amount is reported instead of silently being dropped."""
-    row = {"id": "T012", "date": "2026-02-03", "kind": "expense", "category": "food", "amount": "abc"}
+    row = {"id": "T012", "date": "2026-02-03", "kind": "expense", "category": "food", "amount": "abc", "currency": "EUR"}
 
     raised = False
     message = ""
@@ -51,3 +51,47 @@ def test_build_transaction_reports_non_numeric_amount():
 
     assert raised
     assert message == "Row 7: amount must be a number, got abc."
+
+
+def test_build_transaction_reports_missing_currency():
+    """Boundary: a missing or blank currency is reported, never filled in as EUR."""
+    for row in (
+        {"id": "T013", "date": "2026-02-04", "kind": "expense", "category": "food", "amount": "10"},
+        {"id": "T013", "date": "2026-02-04", "kind": "expense", "category": "food", "amount": "10", "currency": ""},
+        {"id": "T013", "date": "2026-02-04", "kind": "expense", "category": "food", "amount": "10", "currency": "  "},
+        {"id": "T013", "date": "2026-02-04", "kind": "expense", "category": "food", "amount": "10", "currency": None},
+    ):
+        raised = False
+        message = ""
+        try:
+            build_transaction(row, row_number=4)
+        except ValueError as exc:
+            raised = True
+            message = str(exc)
+
+        assert raised
+        assert message == "Row 4: missing required field 'currency'."
+
+
+def test_build_transaction_reports_non_finite_amount():
+    """Boundary: nan and inf are reported with the row number, not stored."""
+    for raw in ("nan", "inf", "-inf"):
+        row = {
+            "id": "T014",
+            "date": "2026-02-05",
+            "kind": "expense",
+            "category": "food",
+            "amount": raw,
+            "currency": "EUR",
+        }
+        raised = False
+        message = ""
+        try:
+            build_transaction(row, row_number=9)
+        except ValueError as exc:
+            raised = True
+            message = str(exc)
+
+        assert raised, f"amount={raw} should have been rejected"
+        assert message == f"Row 9: amount must be a positive, finite number, got {float(raw)}"
+

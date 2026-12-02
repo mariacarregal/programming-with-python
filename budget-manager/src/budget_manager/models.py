@@ -1,5 +1,6 @@
 """Transaction schema / domain model."""
 
+import math
 from datetime import date as date_type
 
 
@@ -13,7 +14,7 @@ class Transaction:
     ALLOWED_KINDS = {"expense", "income"}
     ALLOWED_CATEGORIES = {"food", "transport", "rent", "salary", "leisure", "other"}
 
-    def __init__(self, id, date, kind, category, amount, currency="EUR"):
+    def __init__(self, id, date, kind, category, amount, currency):
         try:
             date_type.fromisoformat(date)
         except (TypeError, ValueError):
@@ -24,8 +25,8 @@ class Transaction:
             raise ValueError(
                 f"category must be one of {sorted(self.ALLOWED_CATEGORIES)}, got {category}"
             )
-        if amount <= 0:
-            raise ValueError(f"amount must be a positive number, got {amount}")
+        if not math.isfinite(amount) or amount <= 0:
+            raise ValueError(f"amount must be a positive, finite number, got {amount}")
 
         self.id = id
         self.date = date
@@ -47,7 +48,7 @@ class Transaction:
             kind=row["kind"],
             category=row["category"],
             amount=row["amount"],
-            currency=row.get("currency", "EUR"),
+            currency=row["currency"],
         )
 
     def to_dict(self):

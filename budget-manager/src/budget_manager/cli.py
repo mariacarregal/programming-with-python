@@ -92,7 +92,7 @@ def add_transaction_interactive(budget):
         "kind": ask("kind (expense/income): "),
         "category": ask("category: "),
         "amount": ask("amount: "),
-        "currency": ask("currency [EUR]: ") or "EUR",
+        "currency": ask("currency: "),
     }
     add_transaction(budget, row)
 
@@ -186,7 +186,7 @@ def build_parser():
     add_parser.add_argument("--kind", required=True)
     add_parser.add_argument("--category", required=True)
     add_parser.add_argument("--amount", required=True)
-    add_parser.add_argument("--currency", default="EUR")
+    add_parser.add_argument("--currency", required=True)
 
     subparsers.add_parser("list", help="List all transactions in --file")
     subparsers.add_parser("report", help="Show a per-currency income/expense report for --file")
