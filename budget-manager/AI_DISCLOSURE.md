@@ -1,8 +1,5 @@
-# AI Disclosure -- Practice 2 (DRAFT, rewrite in your own words)
+# AI Disclosure 
 
-> Draft prepared by the AI assistant. Maria: check every point, change it to
-> describe what you really did, rewrite the explanations in your own words,
-> then copy the final text into `AI_DISCLOSURE.md` and delete this file.
 
 **1. Tool used and what it touched**
 
