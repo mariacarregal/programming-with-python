@@ -3,10 +3,9 @@
 A command-line tool to add, list, and report income/expense transactions
 (Practice 1), extended with a pandas analysis of a transactions CSV
 (Practice 2): data-quality checks, overview, monthly summary, category
-ranking with percentages, filters and CSV export. Every total is calculated
-separately for each currency.
+ranking with percentages, filters and CSV export. Every total is calculated separately for each currency.
 
-**Reviewed version (commit ID):** `<COMMIT_ID>` <!-- fill in after the final commit -->
+**Reviewed version (commit ID):** 70c7850
 
 ## Setup
 
