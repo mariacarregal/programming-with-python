@@ -13,11 +13,16 @@ class Transaction:
 
     ALLOWED_KINDS = {"expense", "income"}
     ALLOWED_CATEGORIES = {"food", "transport", "rent", "salary", "leisure", "other"}
+    ALLOWED_CURRENCIES = {"EUR", "USD", "GBP"}
 
     def __init__(self, id, date, kind, category, amount, currency):
         try:
-            date_type.fromisoformat(date)
+            parsed = date_type.fromisoformat(date)
         except (TypeError, ValueError):
+            parsed = None
+        # isoformat() must give back the same text, so only YYYY-MM-DD is accepted
+        # (fromisoformat alone would also accept e.g. "20260105").
+        if parsed is None or parsed.isoformat() != date:
             raise ValueError(f"date must be a real calendar date (YYYY-MM-DD), got {date}")
         if kind not in self.ALLOWED_KINDS:
             raise ValueError(f"kind must be one of {sorted(self.ALLOWED_KINDS)}, got {kind}")
@@ -27,6 +32,10 @@ class Transaction:
             )
         if not math.isfinite(amount) or amount <= 0:
             raise ValueError(f"amount must be a positive, finite number, got {amount}")
+        if currency not in self.ALLOWED_CURRENCIES:
+            raise ValueError(
+                f"currency must be one of {sorted(self.ALLOWED_CURRENCIES)}, got {currency}"
+            )
 
         self.id = id
         self.date = date

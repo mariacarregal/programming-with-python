@@ -1,0 +1,9 @@
+currency,category,total_spent,total_expenses_in_currency,percent_of_expenses
+EUR,rent,2100.0,2708.0,77.55
+EUR,food,320.0,2708.0,11.82
+EUR,leisure,195.0,2708.0,7.2
+EUR,transport,73.0,2708.0,2.7
+EUR,other,20.0,2708.0,0.74
+USD,leisure,120.0,165.0,72.73
+USD,food,30.0,165.0,18.18
+USD,transport,15.0,165.0,9.09

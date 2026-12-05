@@ -6,7 +6,9 @@ totals itself (that's services.py) and never touches files directly
 """
 
 import argparse
+import sys
 
+from . import analysis
 from .services import Budget
 from .storage import load_transactions, save_transactions
 from .validation import build_transaction
@@ -174,6 +176,74 @@ def run_report(args):
         print("  Skipped ->", error)
 
 
+# --- Practice 2: pandas analysis subcommands ---------------------------------
+
+
+def load_valid_rows(path):
+    """Read and validate a CSV with pandas; print the invalid rows and why.
+
+    Exits with a clear message if the file is missing, empty or has the
+    wrong columns. The input file is only read, never changed.
+    """
+    try:
+        df = analysis.load_dataframe(path)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"Error: {exc}")
+        sys.exit(1)
+
+    valid, invalid = analysis.validate_dataframe(df)
+    print(f"Read {len(df)} rows from {path}: {len(valid)} valid, {len(invalid)} invalid.")
+    if len(invalid) > 0:
+        print("Invalid rows (ignored in the analysis, left unchanged in the file):")
+        for reason in invalid["reason"]:
+            print("  -", reason)
+    if len(valid) == 0:
+        print("Error: there are no valid transactions to analyse.")
+        sys.exit(1)
+    return valid
+
+
+def print_table(title, table):
+    print()
+    print(f"== {title} ==")
+    print(table.to_string(index=False))
+
+
+def run_analyze(args):
+    valid = load_valid_rows(args.input)
+    print_table("Overview (per currency)", analysis.overview(valid))
+    print_table("Monthly summary", analysis.monthly_summary(valid))
+    print_table(
+        "Expense ranking by category (percent of total expenses in the same currency)",
+        analysis.category_ranking(valid),
+    )
+
+
+def run_filter(args):
+    valid = load_valid_rows(args.input)
+    try:
+        selected = analysis.filter_transactions(valid, month=args.month, category=args.category)
+    except ValueError as exc:
+        print(f"Error: {exc}")
+        sys.exit(1)
+    if len(selected) == 0:
+        print("No valid transactions match this filter.")
+        return
+    print_table("Filtered transactions", selected)
+    print_table("Totals for the filtered transactions (per currency)", analysis.overview(selected))
+
+
+def run_export(args):
+    valid = load_valid_rows(args.input)
+    try:
+        monthly_path, ranking_path = analysis.export_reports(valid, args.input, args.out_dir)
+    except ValueError as exc:
+        print(f"Error: {exc}")
+        sys.exit(1)
+    print(f"Wrote {monthly_path}")
+    print(f"Wrote {ranking_path}")
+
+
 def build_parser():
     parser = argparse.ArgumentParser(description="Personal Budget Manager")
     parser.add_argument("--file", default=DATA_FILE, help=f"CSV file to use (default: {DATA_FILE})")
@@ -191,6 +261,18 @@ def build_parser():
     subparsers.add_parser("list", help="List all transactions in --file")
     subparsers.add_parser("report", help="Show a per-currency income/expense report for --file")
 
+    analyze_parser = subparsers.add_parser("analyze", help="pandas analysis of a CSV file")
+    analyze_parser.add_argument("input", help="CSV file to analyse (only read, never changed)")
+
+    filter_parser = subparsers.add_parser("filter", help="Show valid transactions for a month and/or category")
+    filter_parser.add_argument("input", help="CSV file to read")
+    filter_parser.add_argument("--month", help="year-month, e.g. 2026-02")
+    filter_parser.add_argument("--category", help="e.g. food")
+
+    export_parser = subparsers.add_parser("export", help="Export monthly summary and category ranking as CSV")
+    export_parser.add_argument("input", help="CSV file to read")
+    export_parser.add_argument("--out-dir", default="reports", help="folder for the reports (default: reports)")
+
     return parser
 
 
@@ -204,6 +286,12 @@ def main():
         run_list(args)
     elif args.command == "report":
         run_report(args)
+    elif args.command == "analyze":
+        run_analyze(args)
+    elif args.command == "filter":
+        run_filter(args)
+    elif args.command == "export":
+        run_export(args)
     else:
         run_menu()
 

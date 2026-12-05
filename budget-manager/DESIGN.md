@@ -19,3 +19,25 @@ from the CLI or from a file that is loaded into a budget that already has
 data. Income/expense/balance are kept as one total per currency rather than
 a single number, since adding EUR and USD amounts together would silently
 produce a meaningless figure.
+
+## Practice 2
+
+**Cleaning decision, report, don't fix.** Invalid rows are never corrected
+or deleted. `analysis.validate_dataframe` sends every row through the same
+`build_transaction` used by the Practice 1 loader, and copies each row it
+rejects into an "invalid" table with its row number and the reason. Only
+whitespace and letter case are normalised. For duplicate ids, the first row
+with an id is used and later ones are reported, because the program cannot
+know which copy is right, and "first wins" is the same rule `Budget.add`
+already uses. The input file is only read.
+
+**Architectural choice, a separate `analysis.py`.** All pandas code lives
+in one new module whose functions take a DataFrame and return a DataFrame
+(`overview`, `monthly_summary`, `category_ranking`, `filter_transactions`).
+They don't print or ask for input. `cli.py` only parses the arguments and
+prints the tables. That is why the tests can check exact numbers without
+running the CLI. The validation rules are not copied into pandas code:
+they stay in `models.py` / `validation.py`, so the menu, the subcommands
+and the analysis all agree on what a valid row is. Every groupby starts
+with `currency` so amounts in different currencies are never added together.
+

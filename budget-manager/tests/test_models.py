@@ -82,3 +82,21 @@ def test_currency_is_required():
 
     assert raised, "omitting currency should be rejected, not silently set to EUR"
 
+
+
+def test_rejects_unknown_currency_and_non_iso_date():
+    """Boundary: currency must be in the documented list; dates only as YYYY-MM-DD."""
+    errors = []
+    for kwargs in (
+        {"date": "2026-01-15", "currency": "XYZ"},
+        {"date": "20260115", "currency": "EUR"},
+    ):
+        try:
+            Transaction(id="T007", kind="expense", category="food", amount=10, **kwargs)
+        except ValueError as exc:
+            errors.append(str(exc))
+
+    assert errors == [
+        "currency must be one of ['EUR', 'GBP', 'USD'], got XYZ",
+        "date must be a real calendar date (YYYY-MM-DD), got 20260115",
+    ]
