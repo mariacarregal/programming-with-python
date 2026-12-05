@@ -5,7 +5,7 @@ A command-line tool to add, list, and report income/expense transactions
 (Practice 2): data-quality checks, overview, monthly summary, category
 ranking with percentages, filters and CSV export. Every total is calculated separately for each currency.
 
-**Reviewed version (commit ID):** 70c7850
+**Reviewed version (commit ID):** 4781852
 
 ## Setup
 
